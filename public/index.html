@@ -507,6 +507,15 @@ const COMP_ENT = {
 };
 /* « Entité » = première colonne de l'export FFVB : l'organisme qui gère la poule, pas un engagement d'équipe.
    ACJEUNES regroupe les Coupes de France jeunes (la compétition précise vient du code de match). */
+/* Repli pour ACJEUNES (Coupes de France jeunes) quand le préfixe n'est pas dans COMP : le code de match se lit
+   « catégorie (ancien nom) + genre + poule ». P poussins = M11, B benjamins = M13, M minimes = M15, C cadets = M18, J juniors = M21 ;
+   2e lettre M masculin / F féminin ; 3e lettre = poule. */
+const CF_CAT = { P: "M11", B: "M13", M: "M15", C: "M18", J: "M21" }, CF_SEXE = { M: " masculin", F: " féminin" };
+function cfJeunes(entity, pre) {
+  const cat = entity === "ACJEUNES" && CF_CAT[pre[0]];
+  if (!cat || pre.length < 3) return null;
+  return [`Coupe de France ${cat}`, `Coupe de France ${cat}${CF_SEXE[pre[1]] || ""} – Poule ${pre[2]}`, cat];
+}
 const ENTITY_LBL = { ACJEUNES: "Coupes de France jeunes" };
 /* Domicile = le match se joue dans une salle du club (colonne « Salle »), et non l'ordre des équipes dans le fichier.
    Comparaison sans casse ni accents, par inclusion (« SALLE REGIONALE MARECHAL (HARNES) » convient aussi).
@@ -574,7 +583,7 @@ function enrich(r, clubId, today) {
   const own = isA ? r.aName : r.bName;
   const oppId = isA ? r.bId : r.aId, oppRaw = isA ? r.bName : r.aName;
   const tbd = isTbd(oppId, oppRaw);
-  const pre = (r.code || "").slice(0, 3).toUpperCase(), comp = COMP_ENT[`${r.entity}|${pre}`] || COMP[pre];
+  const pre = (r.code || "").slice(0, 3).toUpperCase(), comp = COMP_ENT[`${r.entity}|${pre}`] || COMP[pre] || cfJeunes(r.entity, pre);
   const cat = comp ? (comp[2] || (comp[1].match(/\bM(?:11|13|15|18|21)\b/) || [""])[0]) : "", teamLbl = (ALIASES[clubId] && ALIASES[clubId][own]) || teamLabel(own, cat, !!comp && /loisir/i.test(comp[0] + " " + comp[1]));
   const m = { ...r, salleK: salleKey(r.venue), cat, teamLbl, ownK: fold(teamLbl), oppK: fold(tbd ? "" : oppRaw), group: comp ? comp[0] : (r.entity || "Autre"), full: comp ? comp[1] : "", isA, derby, own, opp: tbd ? "Exempt / adversaire à définir" : oppRaw, tbd, home: derby ? isA : (isHomeVenue(clubId, r.venue) ?? isA), hasResult: false, out: "", res: "", forfeit: false };
   m.past = r.date < today;
