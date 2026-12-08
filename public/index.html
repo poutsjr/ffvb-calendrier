@@ -63,6 +63,17 @@ body.dragging .page{outline:3px dashed var(--ring)}
 .season-line b{color:var(--ink)} .season-line b.v{color:var(--win)}
 .head-actions{display:flex;gap:8px;flex-wrap:wrap}
 .clubs{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.clubf{position:relative}
+.clubf .tpanel{width:min(420px,92vw)}
+.cp-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.cp-tools input[type=text]{flex:1 1 150px;min-width:0;height:34px;border:1.5px solid var(--line);border-radius:8px;padding:0 10px;font:inherit}
+.cp-list{display:flex;flex-direction:column;max-height:300px;overflow:auto}
+.cp-row{display:flex;align-items:center;gap:8px;padding:5px 2px;cursor:pointer;font-size:14px}
+.cp-row i{width:10px;height:10px;border-radius:50%;flex:none}
+.cp-row span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cp-row small{color:var(--muted)}
+.cp-row.off span{color:var(--muted)}
+.cp-row[hidden]{display:none}
 .cchip{display:inline-flex;align-items:stretch;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--cc);overflow:hidden}
 .cchip button{border:0;background:transparent;cursor:pointer;font:inherit;font-weight:600;font-size:13px;color:var(--ink)}
 .cc-main{display:inline-flex;align-items:center;gap:8px;padding:3px 12px}
@@ -311,6 +322,7 @@ table.sets td.w{font-weight:700}
   .head .head-actions .kw-btn:not(.kw-btn--sm){flex:1 1 auto;height:34px;padding:0 10px;font-size:13px;min-width:0}
   .head-sub{flex-direction:column;align-items:stretch;gap:6px;min-width:0}
   .head-sub>*,.head-row>*{min-width:0;max-width:100%}
+  .clubf .tbtn{width:auto}
   .clubs,.fresh-row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
   .clubs::-webkit-scrollbar,.fresh-row::-webkit-scrollbar,.months::-webkit-scrollbar{display:none}
   .cchip,.cc-add,.pill,.linkbtn{flex:none}
@@ -367,7 +379,10 @@ table.sets td.w{font-weight:700}
         <div class="head-actions"><div class="auth" id="authBox"></div></div>
       </div>
       <div class="head-sub">
-        <div class="clubs" id="clubsBar" aria-label="Clubs affichés"></div>
+        <div class="clubf" id="clubf">
+          <button type="button" class="tbtn" id="cBtn" aria-haspopup="true" aria-expanded="false">Clubs <span class="tcount" id="cCount"></span><span aria-hidden="true">▾</span></button>
+          <div id="cPanel" class="tpanel" hidden role="group" aria-label="Clubs affichés"></div>
+        </div>
         <div class="fresh-row" id="freshRow"></div>
       </div>
     </header>
@@ -781,26 +796,20 @@ function renderHeader() {
   $("#logo").textContent = state.clubName.split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase() || "·";
   renderSeasonLine();
 
-  // Sources affichées : une pastille par club (et par saison s'il y en a plusieurs)
-  const bar = $("#clubsBar"); bar.replaceChildren();
+  // Sources affichées : liste déroulante à choix multiple (un club, et une saison s'il y en a plusieurs, par ligne)
   const counts = new Map();
   for (const m of shown) counts.set(m.src, (counts.get(m.src) || 0) + 1);
-  for (const src of sourceList()) {
-    const meta = clubMeta(src.id), label = sourceLabel(src);
-    const wrap = el("span", "cchip" + (src.enabled ? "" : " off"));
-    wrap.style.setProperty("--cc", meta.color);
-    const b = el("button", "cc-main"); b.type = "button"; b.setAttribute("aria-pressed", String(src.enabled));
-    b.title = src.enabled ? "Masquer" : "Afficher";
-    b.append(el("i", "dot"), document.createTextNode(label + " "), el("small", null, src.enabled ? `${counts.get(src.key) || 0}` : "masqué"));
-    b.onclick = () => toggleSource(src.key);
-    wrap.append(b);
-    bar.append(wrap);
-  }
+  renderClubPanel(counts);
 
   // Fraîcheur : une pastille par source (date de dernière synchronisation FFVB)
   const row = $("#freshRow"); row.replaceChildren();
+  // Au-delà de 3 sources, seuls le club de référence et les synchronisations en retard sont détaillés ; les autres sont résumés.
+  const actives = sourceList().filter(x => x.enabled), collapse = actives.length > 3;
+  const isStale = src => !src.loadedAt || (dayDiff(new Date(src.loadedAt)) >= 2 && src.season === seasonOf(ymd(new Date())));
+  const folded = [];
   for (const src of sourceList()) {
     if (!src.enabled) continue;
+    if (collapse && src.id !== PRIMARY && !isStale(src)) { folded.push(src); continue; }
     const mine = state.matches.filter(m => m.src === src.key);
     const last = mine.filter(m => m.hasResult).map(m => m.date).sort().pop();
     const p = el("span", "pill fresh"); const dot = el("span", "dot"); dot.style.background = clubMeta(src.id).color; p.append(dot);
@@ -812,6 +821,11 @@ function renderHeader() {
     if (last) { const ld = toDate(last); txt += ` · dernier résultat ${fmtD.format(ld)} (${ago(dayDiff(ld))})`; }
     if (stale) p.classList.add("stale");
     p.append(document.createTextNode(txt)); row.append(p);
+  }
+  if (folded.length) {
+    const oldest = folded.map(x => new Date(x.loadedAt)).sort((a, b) => a - b)[0];
+    const p = el("span", "pill fresh", `+ ${plural(folded.length, "autre club", "autres clubs")} · synchronisés le ${fmtD.format(oldest)} (${ago(dayDiff(oldest))})`);
+    p.title = folded.map(sourceLabel).join(", "); row.append(p);
   }
   const miss = state.matches.filter(m => m.pending).length;
   if (miss) row.append(el("span", "pill missing", `${plural(miss, "match passé sans résultat", "matchs passés sans résultat")}`));
@@ -1177,6 +1191,46 @@ $("#resvBtn").addEventListener("click", () => {
 /* Un filtre a changé : tout ce qui dépend des filtres est recalculé (compteurs compris), sans reconstruire le panneau d'équipes. */
 function filtersChanged() { renderHeader(); renderMonths(); renderSalles(); updateTeamCounts(); renderMonth(); }
 function teamsChanged() { updateTeamBtn(); filtersChanged(); }
+/* Liste « Clubs » : les lignes sont créées une fois par jeu de sources puis mises à jour sur place (la recherche et le focus survivent). */
+const cBtn = $("#cBtn"), cPanel = $("#cPanel");
+function renderClubPanel(counts) {
+  const srcs = sourceList(), sig = srcs.map(x => x.key).join("|");
+  if (cPanel._sig !== sig) {
+    cPanel._sig = sig; cPanel.replaceChildren();
+    const tools = el("div", "cp-tools");
+    const q = el("input"); q.type = "text"; q.placeholder = "Rechercher un club"; q.maxLength = 60; q.setAttribute("aria-label", "Rechercher un club");
+    q.oninput = () => { const t = fold(q.value.trim()); cPanel.querySelectorAll(".cp-row").forEach(r => { r.hidden = !!t && !fold(r.dataset.name).includes(t); }); };
+    const all = el("button", "linkbtn", "Tout afficher"); all.type = "button";
+    all.onclick = () => { srcs.forEach(x => { x.enabled = true; }); rebuild(false); };
+    const main = el("button", "linkbtn", "Seulement " + (clubMeta(PRIMARY) ? clubMeta(PRIMARY).short : "le club de référence")); main.type = "button";
+    main.onclick = () => { const keep = srcs.filter(x => x.id === PRIMARY); if (!keep.length) return; srcs.forEach(x => { x.enabled = keep.includes(x); }); rebuild(false); };
+    tools.append(q);
+    if (srcs.length > 1) tools.append(all, main);
+    const list = el("div", "cp-list"); list.id = "cpList";
+    for (const src of srcs) {
+      const meta = clubMeta(src.id), row = el("label", "cp-row"), cb = el("input"); cb.type = "checkbox"; cb.dataset.key = src.key;
+      cb.onchange = () => { if (!cb.checked && enabledSources().length === 1) { cb.checked = true; return; } toggleSource(src.key); };
+      const dot = el("i"); dot.style.background = meta.color;
+      row.dataset.name = sourceLabel(src); row.dataset.key = src.key;
+      row.append(cb, dot, el("span", null, sourceLabel(src)), el("small"));
+      list.append(row);
+    }
+    cPanel.append(tools, list);
+  }
+  let on = 0;
+  for (const src of srcs) {
+    const row = cPanel.querySelector(`.cp-row[data-key="${CSS.escape(src.key)}"]`); if (!row) continue;
+    row.querySelector("input").checked = src.enabled; row.classList.toggle("off", !src.enabled);
+    row.querySelector("small").textContent = src.enabled ? String(counts.get(src.key) || 0) : "masqué";
+    if (src.enabled) on++;
+  }
+  const c = $("#cCount"); c.textContent = srcs.length > 1 ? `${on}/${srcs.length}` : String(on); c.hidden = srcs.length < 2;
+  cBtn.title = srcs.length > 1 ? "Choisir les clubs affichés" : "Club affiché";
+}
+function setClubPanel(open) { cPanel.hidden = !open; cBtn.setAttribute("aria-expanded", String(open)); }
+cBtn.addEventListener("click", () => setClubPanel(cPanel.hidden));
+document.addEventListener("click", e => { if (!cPanel.hidden && !$("#clubf").contains(e.target)) setClubPanel(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !cPanel.hidden) { setClubPanel(false); cBtn.focus(); } });
 function setTeamPanel(open) { tPanel.hidden = !open; tBtn.setAttribute("aria-expanded", String(open)); }
 tBtn.addEventListener("click", () => setTeamPanel(tPanel.hidden));
 document.addEventListener("click", e => { if (!tPanel.hidden && !$("#teamf").contains(e.target)) setTeamPanel(false); });
