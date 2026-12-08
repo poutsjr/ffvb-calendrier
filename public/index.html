@@ -183,9 +183,9 @@ body.dragging .page{outline:3px dashed var(--ring)}
 .card.derby{--bgc:#e0f5f4;--bdc:#c2ebe9}
 .card.miss{border:1px dashed var(--warn-l)}
 /* Autres clubs : orange (1er) / jaune (2e) ; domicile plus soutenu, extérieur plus clair */
-.oth.o0{--ocol:#c2650a} .oth.o1{--ocol:#a16207}
-.oth.o0.home{--bgc:#fde3c4;--bdc:#f5bd85} .oth.o0.away{--bgc:#fdf0dd;--bdc:#f3d9b3}
-.oth.o1.home{--bgc:#fff0b8;--bdc:#f0d56a} .oth.o1.away{--bgc:#fff8dc;--bdc:#f1e5a8}
+.oth{--ocol:var(--cc,#c2650a)}
+.oth.home{--bgc:color-mix(in srgb,var(--cc,#c2650a) 24%,#fff);--bdc:color-mix(in srgb,var(--cc,#c2650a) 50%,#fff)}
+.oth.away{--bgc:color-mix(in srgb,var(--cc,#c2650a) 11%,#fff);--bdc:color-mix(in srgb,var(--cc,#c2650a) 32%,#fff)}
 .oth.home .bd{background:var(--ocol)}
 .c1{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 .c1 .t{font-size:16px;line-height:20px}
@@ -801,32 +801,8 @@ function renderHeader() {
   for (const m of shown) counts.set(m.src, (counts.get(m.src) || 0) + 1);
   renderClubPanel(counts);
 
-  // Fraîcheur : une pastille par source (date de dernière synchronisation FFVB)
+  // Les dates de synchronisation et de dernier résultat ne sont plus affichées (place) ; seul le nombre de matchs sans résultat reste.
   const row = $("#freshRow"); row.replaceChildren();
-  // Au-delà de 3 sources, seuls le club de référence et les synchronisations en retard sont détaillés ; les autres sont résumés.
-  const actives = sourceList().filter(x => x.enabled), collapse = actives.length > 3;
-  const isStale = src => !src.loadedAt || (dayDiff(new Date(src.loadedAt)) >= 2 && src.season === seasonOf(ymd(new Date())));
-  const folded = [];
-  for (const src of sourceList()) {
-    if (!src.enabled) continue;
-    if (collapse && src.id !== PRIMARY && !isStale(src)) { folded.push(src); continue; }
-    const mine = state.matches.filter(m => m.src === src.key);
-    const last = mine.filter(m => m.hasResult).map(m => m.date).sort().pop();
-    const p = el("span", "pill fresh"); const dot = el("span", "dot"); dot.style.background = clubMeta(src.id).color; p.append(dot);
-    let stale = !src.loadedAt, txt = `${sourceLabel(src)} · `;
-    if (src.loadedAt) {
-      const d = new Date(src.loadedAt), n = dayDiff(d); stale = n >= 2 && src.season === seasonOf(ymd(new Date()));
-      txt += `synchronisé le ${fmtD.format(d)} (${ago(n)})${stale ? " – synchronisation en retard" : ""}`;
-    } else txt += "jamais synchronisé";
-    if (last) { const ld = toDate(last); txt += ` · dernier résultat ${fmtD.format(ld)} (${ago(dayDiff(ld))})`; }
-    if (stale) p.classList.add("stale");
-    p.append(document.createTextNode(txt)); row.append(p);
-  }
-  if (folded.length) {
-    const oldest = folded.map(x => new Date(x.loadedAt)).sort((a, b) => a - b)[0];
-    const p = el("span", "pill fresh", `+ ${plural(folded.length, "autre club", "autres clubs")} · synchronisés le ${fmtD.format(oldest)} (${ago(dayDiff(oldest))})`);
-    p.title = folded.map(sourceLabel).join(", "); row.append(p);
-  }
   const miss = state.matches.filter(m => m.pending).length;
   if (miss) row.append(el("span", "pill missing", `${plural(miss, "match passé sans résultat", "matchs passés sans résultat")}`));
 }
@@ -890,6 +866,7 @@ function c2Line(m) {
 function card(m) {
   const kind = m.derby ? "derby" : m.home ? "home" : "away";
   const c = el("div", `card ${kind}${clubClass(m)}${m.kind === "miss" ? " miss" : ""}`);
+  if (m.club !== PRIMARY) c.style.setProperty("--cc", clubMeta(m.club).color);        // couleur du club réglée dans l'admin
   c.setAttribute("role", "button"); c.tabIndex = 0;
   c.style.setProperty("--bar", state.colors.get(m.group));
   c.title = `${m.group} · ${m.own} ${m.home ? "reçoit" : "à"} ${m.opp}`;
@@ -992,6 +969,7 @@ const fmtRow = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeri
 function listRow(m, today) {
   const kind = m.derby ? "derby" : m.home ? "home" : "away";
   const r = el("div", `lr ${kind}${clubClass(m)}${m.kind === "miss" ? " miss" : ""}${m.date === today ? " today" : ""}`);
+  if (m.club !== PRIMARY) r.style.setProperty("--cc", clubMeta(m.club).color);
   r.setAttribute("role", "button"); r.tabIndex = 0; r.dataset.d = m.date;
   r.style.setProperty("--bar", state.colors.get(m.group));
   const d = el("div", "d", fmtRow.format(toDate(m.date)).replace(".", ""));
