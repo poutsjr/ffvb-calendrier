@@ -210,7 +210,56 @@ function tabClubs() {
   const id = h("input", { type: "text", placeholder: "N° du club (ex. 0590036)", size: 20, maxlength: 10 }), nm = h("input", { type: "text", placeholder: "Nom", size: 22, maxlength: 80 }), sh = h("input", { type: "text", placeholder: "Nom court", size: 12, maxlength: 30 });
   box.append(h("h2", { style: "margin-top:18px" }, "Ajouter un club"), h("div", { class: "row" }, id, nm, sh,
     h("button", { class: "btn sm primary", type: "button", onclick: () => act({ action: "addClub", id: id.value.trim(), name: nm.value, short: sh.value }, "Club ajouté (synchronisez pour récupérer ses matchs)") }, "Ajouter")));
-  return box;
+  return h("div", {}, box, nationalCard());
+}
+
+// ---------- Clubs de Ligue A à Nationale 3 (catalogue) ----------
+const NORM = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+const GENERIC = new Set(["VOLLEY", "VOLLEYBALL", "VOLLEY BALL", "UNION", "SPORT", "SPORTIVE", "CLUB", "ASSOCIATION", "AMICALE", "ENTENTE", "LES", "DES", "SAINT", "SAINTE"]);
+const firstWord = t => { const w = NORM(t).split(" ")[0] || ""; return w.length >= 5 && !GENERIC.has(w) ? w : ""; };
+function nationalCard() {
+  const labels = Object.fromEntries(D.divisions.map(d => [d.key, d.label]));
+  const tracked = new Set([...D.clubs.map(c => c.id), ...D.clubNumbers.map(n => n.num)]);
+  const pool = D.catalog.filter(c => !tracked.has(c.num));
+  const active = new Set(D.divisions.map(d => d.key));
+  const picked = new Set();
+  const PRO = ["LAM", "LBM", "LAF"];
+  const card = h("section", { class: "card" }, h("h2", {}, `Clubs de Ligue A à Nationale 3 (saison ${D.season})`),
+    h("p", { class: "hint" }, "Choisissez des clubs dans la liste : leurs rencontres nationales (Ligue A, Ligue B, Élite, N2, N3) sont récupérées en une seule requête FFVB à chaque synchronisation. Un club qui a une structure professionnelle et une association sous deux n° FFVB doit être regroupé pour ne former qu'une seule équipe."));
+  const list = h("div", { class: "scroll", style: "max-height:420px" });
+  const search = h("input", { type: "search", placeholder: "Rechercher un club ou une ville", size: 28 });
+  const count = h("span", { class: "hint" });
+  const hint = c => {
+    if (!c.divs.split(",").some(d => PRO.includes(d))) return null;
+    const w = firstWord(c.name); if (!w) return null;
+    return pool.filter(o => o.num !== c.num && firstWord(o.name) === w);
+  };
+  function draw() {
+    const q = NORM(search.value);
+    const rows = pool.filter(c => c.divs.split(",").some(d => active.has(d)) && (!q || NORM(c.name).includes(q)));
+    count.textContent = `${rows.length} club(s) affiché(s) · ${picked.size} sélectionné(s)`;
+    list.replaceChildren(h("table", {}, h("thead", {}, h("tr", {}, ["", "Club", "N° FFVB", "Divisions", "Regroupement suggéré"].map(t => h("th", {}, t)))),
+      h("tbody", {}, rows.map(c => {
+        const cb = h("input", { type: "checkbox", checked: picked.has(c.num), onchange: () => { cb.checked ? picked.add(c.num) : picked.delete(c.num); draw(); } });
+        const sug = hint(c);
+        return h("tr", {}, h("td", {}, cb), h("td", {}, c.name), h("td", {}, c.num), h("td", {}, c.divs.split(",").map(d => labels[d]).join(", ")),
+          h("td", {}, sug && sug.length ? h("button", { class: "btn sm", type: "button", title: "Un seul club pour ces n° FFVB",
+            onclick: () => act({ action: "addCatalogClubs", groups: [[c.num, ...sug.map(o => o.num)]] }, "Club regroupé et ajouté") }, `+ ${sug.map(o => o.name).join(" / ")}`) : null));
+      }))));
+  }
+  search.addEventListener("input", draw);
+  const filters = h("div", { class: "row" }, D.divisions.map(d => h("label", { style: "margin-right:10px" },
+    h("input", { type: "checkbox", checked: true, onchange: e => { e.target.checked ? active.add(d.key) : active.delete(d.key); draw(); } }), " " + d.label)));
+  const nums = () => [...picked];
+  card.append(filters, h("div", { class: "row" }, search, count),
+    list,
+    h("div", { class: "row" },
+      h("button", { class: "btn primary", type: "button", onclick: () => nums().length ? act({ action: "addCatalogClubs", groups: nums().map(n => [n]) }, "Clubs ajoutés (synchronisez pour récupérer leurs matchs)") : toast("Sélectionnez des clubs", true) }, "Ajouter la sélection (un club par ligne)"),
+      h("button", { class: "btn", type: "button", onclick: () => nums().length > 1 ? act({ action: "addCatalogClubs", groups: [nums()] }, "Clubs regroupés en une seule entité") : toast("Sélectionnez au moins 2 n° à regrouper", true) }, "Regrouper la sélection en UN seul club"),
+      h("button", { class: "btn", type: "button", onclick: () => act({ action: "refreshCatalog" }, "Catalogue actualisé") }, "Actualiser le catalogue")));
+  if (!D.catalog.length) card.append(h("p", { class: "hint" }, "Le catalogue est vide : cliquez sur « Actualiser le catalogue » (récupère l'export national de la saison en cours)."));
+  draw();
+  return card;
 }
 
 // ---------- Utilisateurs (admin) ----------

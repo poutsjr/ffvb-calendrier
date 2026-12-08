@@ -3,10 +3,12 @@
 //  POST /api/admin {action}  : modifications (éditeur : salles, équipes, Coupe de France ; admin : tout)
 import { adminEmails, audit, getUser, normEmail, requireRole, ROLES, validEmail } from "../lib/auth.js";
 import { q, ready } from "../lib/db.js";
-import { validClubId, validSeason } from "../lib/ffvb.js";
+import { buildCatalog, DIVISIONS, fetchNationalRecords } from "../lib/catalog.js";
+import { storeCatalog } from "../lib/sync.js";
+import { currentSeason, validClubId, validSeason } from "../lib/ffvb.js";
 import { assertSameOrigin, handle, httpError, json, readJson } from "../lib/http.js";
 
-const MAX_CLUBS = 6, MAX_VENUES = 20, MAX_ALIASES = 200, MAX_CF = 120, MAX_SEASONS = 8;
+const MAX_CLUBS = 150, MAX_VENUES = 20, MAX_ALIASES = 200, MAX_CF = 120, MAX_SEASONS = 8;
 
 const text = (v, max, what) => {
   const s = typeof v === "string" ? v.trim() : "";
@@ -25,7 +27,11 @@ async function view(user) {
   await ready();
   const out = {
     me: { email: user.email, name: user.name, role: user.role },
-    clubs: await q("SELECT id, name, short, color, sort, enabled, is_primary AS primary FROM clubs ORDER BY sort, id"),
+    clubs: await q("SELECT id, name, short, color, sort, enabled, kind, is_primary AS primary FROM clubs ORDER BY sort, id"),
+    clubNumbers: await q("SELECT num, club_id FROM club_numbers ORDER BY club_id, num"),
+    catalog: await q("SELECT num, name, divs FROM catalog ORDER BY name"),
+    divisions: DIVISIONS.map(([key, label]) => ({ key, label })),
+    season: currentSeason(),
     venues: await q("SELECT club_id, pattern FROM club_venues ORDER BY club_id, pattern"),
     aliases: await q("SELECT club_id, raw_name, label FROM team_aliases ORDER BY club_id, raw_name"),
     cfRounds: await q("SELECT cat, to_char(day,'YYYY-MM-DD') AS day, to_char(end_day,'YYYY-MM-DD') AS end_day, label, info FROM cf_rounds ORDER BY day, cat"),
@@ -96,6 +102,42 @@ const ACTIONS = {
     if (!res.length) throw httpError(409, "ce club existe déjà");
     await audit(user.email, "club ajouté", id);
   },
+  async refreshCatalog(b, user) {
+    const season = currentSeason();
+    let records;
+    try { records = await fetchNationalRecords(season); }
+    catch (err) { throw httpError(502, `export national FFVB indisponible : ${String(err && err.message || err).slice(0, 120)}`); }
+    const catalog = buildCatalog(records);
+    await storeCatalog(season, catalog);
+    await audit(user.email, "catalogue actualisé", `${season} : ${catalog.length} club(s)`);
+  },
+  /**
+   * Ajoute des clubs du catalogue (Ligue A à N3). Chaque élément de « groups » est UN club : le premier n° est l'identifiant,
+   * les suivants sont regroupés dans la même entité (ex. structure pro + association : une seule équipe affichée).
+   */
+  async addCatalogClubs(b, user) {
+    const groups = arr(b.groups, 60, "clubs").map(g => arr(g, 6, "n° regroupés").map(clubId));
+    const [{ n }] = await q("SELECT count(*)::int AS n FROM clubs");
+    if (n + groups.length > MAX_CLUBS) throw httpError(400, `${MAX_CLUBS} clubs au maximum`);
+    const known = new Map((await q("SELECT num, name FROM catalog")).map(r => [r.num, r.name]));
+    const taken = new Set([...(await q("SELECT id FROM clubs")).map(r => r.id), ...(await q("SELECT num FROM club_numbers")).map(r => r.num)]);
+    const seen = new Set();
+    const todo = groups.filter(g => g.length);
+    for (const g of todo) for (const num of g) {            // tout est validé avant la première écriture
+      if (!known.has(num)) throw httpError(400, `club ${num} absent du catalogue (actualisez-le)`);
+      if (taken.has(num) || seen.has(num)) throw httpError(409, `club ${num} déjà suivi ou répété`);
+      seen.add(num);
+    }
+    let added = 0;
+    for (const g of todo) {
+      const name = known.get(g[0]);
+      await q("INSERT INTO clubs (id, name, short, color, sort, kind) VALUES ($1,$2,$3,$4,$5,'national')",
+        [g[0], name, name.length > 30 ? name.slice(0, 30) : name, "#e8a317", n + added]);
+      for (const num of g.slice(1)) await q("INSERT INTO club_numbers (num, club_id) VALUES ($1,$2)", [num, g[0]]);
+      added++;
+    }
+    await audit(user.email, "clubs nationaux ajoutés", groups.map(g => g.join("+")).join(", "));
+  },
   async deleteClub(b, user) {
     const id = clubId(b.id);
     const [c] = await q("SELECT is_primary AS p FROM clubs WHERE id = $1", [id]);
@@ -130,7 +172,7 @@ const ACTIONS = {
     await audit(user.email, "utilisateur supprimé", email);
   }
 };
-const ADMIN_ONLY = new Set(["saveClub", "addClub", "deleteClub", "setSyncSeasons", "setUser", "deleteUser"]);
+const ADMIN_ONLY = new Set(["saveClub", "addClub", "addCatalogClubs", "refreshCatalog", "deleteClub", "setSyncSeasons", "setUser", "deleteUser"]);
 
 /** Évite de se retirer soi-même le rôle admin s'il n'y en a pas d'autre (ADMIN_EMAILS compte comme admin). */
 async function assertAnotherAdmin(self) {
