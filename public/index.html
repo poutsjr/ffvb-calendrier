@@ -505,6 +505,9 @@ const COMP = {
 const COMP_ENT = {
   "ACJEUNES|JFO": ["Coupe de France M21 féminin", "Coupe de France M21 féminin – Poule O"]
 };
+/* « Entité » = première colonne de l'export FFVB : l'organisme qui gère la poule, pas un engagement d'équipe.
+   ACJEUNES regroupe les Coupes de France jeunes (la compétition précise vient du code de match). */
+const ENTITY_LBL = { ACJEUNES: "Coupes de France jeunes" };
 /* Domicile = le match se joue dans une salle du club (colonne « Salle »), et non l'ordre des équipes dans le fichier.
    Comparaison sans casse ni accents, par inclusion (« SALLE REGIONALE MARECHAL (HARNES) » convient aussi).
    Pour un club absent de cette table, ou si la salle est vide, on retombe sur l'ordre du match (équipe citée en premier). */
@@ -1061,7 +1064,7 @@ function openMatch(m) {
   add("Compétition", m.full || m.group);
   if (state.multi || m.also.length) add("Club", [m.club, ...m.also].map(id => clubMeta(id).short).join(" · "));
   add("Équipe", m.teamLbl === m.own ? m.own : `${m.teamLbl} (${m.own})`);
-  add("Engagement", m.entity);
+  add("Entité FFVB", ENTITY_LBL[m.entity] ? `${ENTITY_LBL[m.entity]} (${m.entity})` : m.entity);
   add("N° de match", m.code);
   add("Journée", m.jo);
   add("Lieu", m.venue);
