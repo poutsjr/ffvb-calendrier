@@ -509,12 +509,14 @@ const COMP_ENT = {
    ACJEUNES regroupe les Coupes de France jeunes (la compétition précise vient du code de match). */
 /* Repli pour ACJEUNES (Coupes de France jeunes) quand le préfixe n'est pas dans COMP : le code de match se lit
    « catégorie (ancien nom) + genre + poule ». P poussins = M11, B benjamins = M13, M minimes = M15, C cadets = M18, J juniors = M21 ;
-   2e lettre M masculin / F féminin ; 3e lettre = poule. */
-const CF_CAT = { P: "M11", B: "M13", M: "M15", C: "M18", J: "M21" }, CF_SEXE = { M: " masculin", F: " féminin" };
+   2e lettre M masculin / F féminin (X / G pour les poules numérotées ≥ 10) ; 3e lettre = poule. */
+const CF_CAT = { P: "M11", B: "M13", M: "M15", C: "M18", J: "M21" }, CF_SEXE = { M: " masculin", F: " féminin", X: " masculin", G: " féminin" };
 function cfJeunes(entity, pre) {
   const cat = entity === "ACJEUNES" && CF_CAT[pre[0]];
   if (!cat || pre.length < 3) return null;
-  return [`Coupe de France ${cat}`, `Coupe de France ${cat}${CF_SEXE[pre[1]] || ""} – Poule ${pre[2]}`, cat];
+  /* 2e lettre X (masculin) ou G (féminin) : poules au-delà de Z, la 3e lettre est un rang (A = poule 10, F = 15, I = 18). */
+  const poule = "XG".includes(pre[1]) ? pre.charCodeAt(2) - 64 + 9 : pre[2];
+  return [`Coupe de France ${cat}`, `Coupe de France ${cat}${CF_SEXE[pre[1]] || ""} – Poule ${poule}`, cat];
 }
 const ENTITY_LBL = { ACJEUNES: "Coupes de France jeunes" };
 /* Domicile = le match se joue dans une salle du club (colonne « Salle »), et non l'ordre des équipes dans le fichier.
