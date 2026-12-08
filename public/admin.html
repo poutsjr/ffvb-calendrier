@@ -36,6 +36,9 @@ th{color:var(--muted);font-size:12px;text-transform:uppercase}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:8px;padding:10px 16px;z-index:50;max-width:90vw}
 #toast.err{background:var(--danger)}
 .center{text-align:center;padding:48px 16px}
+.scroll{overflow-x:auto}
+.longlist{max-height:55vh;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.longlist th{position:sticky;top:0;background:#fff;z-index:1;box-shadow:0 1px 0 var(--line)}
 @media (max-width:640px){.wrap{padding:10px}th:nth-child(n+4),td:nth-child(n+4){white-space:nowrap}.scroll{overflow-x:auto}}
 </style>
 </head>
@@ -206,7 +209,7 @@ function tabClubs() {
       h("td", {}, h("button", { class: "btn sm primary", type: "button", onclick: () => act({ action: "saveClub", id: c.id, name: name.value, short: short.value, color: col.value, sort: Number(sort.value), enabled: en.checked }, "Club enregistré") }, "Enregistrer"), " ",
         c.primary ? null : h("button", { class: "btn sm danger", type: "button", onclick: () => { if (confirm(`Supprimer ${c.name} et tous ses matchs ?`)) act({ action: "deleteClub", id: c.id }, "Club supprimé"); } }, "Supprimer"))));
   }
-  box.append(h("div", { class: "scroll" }, h("table", {}, h("thead", {}, h("tr", {}, ["N° FFVB", "Nom", "Nom court", "Couleur", "Ordre", "", ""].map(t => h("th", {}, t)))), body)));
+  box.append(h("div", { class: "longlist" }, h("table", {}, h("thead", {}, h("tr", {}, ["N° FFVB", "Nom", "Nom court", "Couleur", "Ordre", "", ""].map(t => h("th", {}, t)))), body)));
   const id = h("input", { type: "text", placeholder: "N° du club (ex. 0590036)", size: 20, maxlength: 10 }), nm = h("input", { type: "text", placeholder: "Nom", size: 22, maxlength: 80 }), sh = h("input", { type: "text", placeholder: "Nom court", size: 12, maxlength: 30 });
   box.append(h("h2", { style: "margin-top:18px" }, "Ajouter un club"), h("div", { class: "row" }, id, nm, sh,
     h("button", { class: "btn sm primary", type: "button", onclick: () => act({ action: "addClub", id: id.value.trim(), name: nm.value, short: sh.value }, "Club ajouté (synchronisez pour récupérer ses matchs)") }, "Ajouter")));
@@ -226,8 +229,8 @@ function nationalCard() {
   const PRO = ["LAM", "LBM", "LAF"];
   const card = h("section", { class: "card" }, h("h2", {}, `Clubs de Ligue A à Nationale 3 (saison ${D.season})`),
     h("p", { class: "hint" }, "Choisissez des clubs dans la liste : leurs rencontres nationales (Ligue A, Ligue B, Élite, N2, N3) sont récupérées en une seule requête FFVB à chaque synchronisation. Un club qui a une structure professionnelle et une association sous deux n° FFVB doit être regroupé pour ne former qu'une seule équipe."));
-  const list = h("div", { class: "scroll", style: "max-height:420px" });
-  const search = h("input", { type: "search", placeholder: "Rechercher un club ou une ville", size: 28 });
+  const list = h("div", { class: "longlist" });
+  const search = h("input", { type: "text", placeholder: "Rechercher un club ou une ville", size: 32, maxlength: 60 });
   const count = h("span", { class: "hint" });
   const words = t => new Set(NORM(t).replace(/\bSC\b/g, "SPORTING CLUB").split(" "));
   const hint = c => {                                  // même ville ET au moins un autre mot en commun : simple suggestion, jamais automatique
