@@ -229,10 +229,12 @@ function nationalCard() {
   const list = h("div", { class: "scroll", style: "max-height:420px" });
   const search = h("input", { type: "search", placeholder: "Rechercher un club ou une ville", size: 28 });
   const count = h("span", { class: "hint" });
-  const hint = c => {
+  const words = t => new Set(NORM(t).replace(/\bSC\b/g, "SPORTING CLUB").split(" "));
+  const hint = c => {                                  // même ville ET au moins un autre mot en commun : simple suggestion, jamais automatique
     if (!c.divs.split(",").some(d => PRO.includes(d))) return null;
     const w = firstWord(c.name); if (!w) return null;
-    return pool.filter(o => o.num !== c.num && firstWord(o.name) === w);
+    const mine = words(c.name);
+    return pool.filter(o => o.num !== c.num && firstWord(o.name) === w && [...words(o.name)].filter(x => mine.has(x)).length >= 2);
   };
   function draw() {
     const q = NORM(search.value);
