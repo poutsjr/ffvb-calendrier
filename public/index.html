@@ -53,15 +53,30 @@ body.dragging .page{outline:3px dashed var(--ring)}
 #msg button{all:unset;cursor:pointer;text-decoration:underline}
 
 /* En-tête */
-.head{background:#fff;border-radius:12px;box-shadow:var(--shadow);padding:10px 16px;display:flex;flex-direction:column;gap:8px}
-.head-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.head{background:var(--brand-d);color:#fff;border-radius:12px;box-shadow:var(--shadow);padding:8px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .head .kw-btn:not(.kw-btn--sm){height:36px;padding:0 16px}
 .logo{width:40px;height:40px;border-radius:50%;background:var(--brand);color:#fff;font-family:Outfit,sans-serif;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;flex:none;box-shadow:inset 0 0 0 2px var(--ring)}
-.head-t{flex:1;min-width:180px}
-.head h1{font-weight:700;font-size:22px;line-height:26px}
-.season-line{font-size:13px;color:var(--muted);margin-top:0;display:flex;flex-wrap:wrap;gap:0 6px}
-.season-line b{color:var(--ink)} .season-line b.v{color:var(--win)}
+.head h1{font-weight:700;font-size:19px;line-height:24px;white-space:nowrap}
+.season-line{font-size:14px;color:rgba(255,255,255,.88);flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:0 6px}
+.season-line b{color:#fff} .season-line b.v{color:#9ff0b6}
 .head-actions{display:flex;gap:8px;flex-wrap:wrap}
+.head .kw-btn,.head .kw-btn-secondary-brand{background:transparent;color:#fff;border-color:rgba(255,255,255,.65)}
+.head .kw-btn:hover{background:rgba(255,255,255,.14)}
+.head .pill{background:rgba(255,255,255,.16);color:#fff}
+.tool{background:#fff;border-radius:12px;box-shadow:var(--shadow);padding:10px 16px;display:flex;flex-direction:column;gap:8px}
+.tool .bar{margin-bottom:0}
+.tool-row2{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;min-width:0}
+.chips{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.chips[hidden]{display:none}
+.chips .lbl{font-size:13px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 4px 0 12px;border-radius:999px;background:var(--brand-l);color:var(--brand-d);font-weight:600;font-size:14px}
+.chip button{border:0;background:transparent;color:inherit;width:24px;height:24px;border-radius:50%;cursor:pointer;font-size:16px;line-height:1}
+.chip button:hover{background:rgba(6,127,122,.18)}
+.tool .months{flex:1;min-width:0;justify-content:flex-end;padding:1px 0 2px}
+.tool .mo{background:var(--line-l);box-shadow:none}
+.tool .mo.now{box-shadow:inset 0 -3px 0 var(--ring)}
+.tool .mo.active{background:var(--brand);color:#fff}
+.spanel{width:min(300px,92vw)}
 .clubs{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .clubf{position:relative}
 .clubf .tpanel{width:min(420px,92vw)}
@@ -293,7 +308,9 @@ table.sets td.w{font-weight:700}
 /* Mobile */
 @media (max-width:979px){
   .page{padding:0 12px 12px}
-  .stick{display:contents}
+  .stick,.tool{display:contents}
+  .tool-row2{background:#fff;border-radius:12px;box-shadow:var(--shadow);padding:8px 12px}
+  .tool .months{justify-content:flex-start;flex:1 1 100%}
   #sentinel{display:none}
   .head{margin-top:10px}
   .bar{position:sticky;top:0;z-index:30;background:var(--bg);padding:8px 0;margin:0}
@@ -314,14 +331,14 @@ table.sets td.w{font-weight:700}
 /* ---------- Téléphone (≤ 640 px) : en-tête compact, barre fixe d'une ligne et demie, filtres dans une fenêtre ---------- */
 @media (max-width:640px){
   .head{padding:10px 12px;gap:8px}
-  .head-row{gap:10px}
   .logo{width:34px;height:34px;font-size:14px;box-shadow:inset 0 0 0 2px var(--ring)}
   .head h1{font-size:19px;line-height:24px}
   .season-line{font-size:12.5px}
-  .head-actions{width:100%;flex-wrap:nowrap;gap:8px}
+  .head-actions{flex-wrap:nowrap;gap:8px}
   .head .head-actions .kw-btn:not(.kw-btn--sm){flex:1 1 auto;height:34px;padding:0 10px;font-size:13px;min-width:0}
-  .head-sub{flex-direction:column;align-items:stretch;gap:6px;min-width:0}
-  .head-sub>*,.head-row>*{min-width:0;max-width:100%}
+  .head>*{min-width:0;max-width:100%}
+  .head h1{flex:1}
+  .season-line{flex:1 1 100%;order:3}
   .clubf .tbtn{width:auto}
   .clubs,.fresh-row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
   .clubs::-webkit-scrollbar,.fresh-row::-webkit-scrollbar,.months::-webkit-scrollbar{display:none}
@@ -370,46 +387,46 @@ table.sets td.w{font-weight:700}
     <div id="sentinel" aria-hidden="true"></div>
     <div class="stick" id="stick">
     <header class="head">
-      <div class="head-row">
-        <div class="logo" id="logo" aria-hidden="true">·</div>
-        <div class="head-t">
-          <h1 id="club">Calendrier du club</h1>
-          <div id="seasonLine" class="season-line"></div>
-        </div>
-        <div class="head-actions"><div class="auth" id="authBox"></div></div>
-      </div>
-      <div class="head-sub">
-        <div class="clubf" id="clubf">
-          <button type="button" class="tbtn" id="cBtn" aria-haspopup="true" aria-expanded="false">Clubs <span class="tcount" id="cCount"></span><span aria-hidden="true">▾</span></button>
-          <div id="cPanel" class="tpanel" hidden role="group" aria-label="Clubs affichés"></div>
-        </div>
-        <div class="fresh-row" id="freshRow"></div>
-      </div>
+      <div class="logo" id="logo" aria-hidden="true">VB</div>
+      <h1 id="club">Calendrier FFVB</h1>
+      <div id="seasonLine" class="season-line"></div>
+      <div class="head-actions"><div class="auth" id="authBox"></div></div>
     </header>
 
-    <nav id="months" class="months" aria-label="Mois de la saison"></nav>
+    <div class="tool">
     <div class="bar">
         <button class="circ" id="prev" type="button" aria-label="Mois précédent">←</button>
-        <button class="kw-btn kw-btn-secondary-brand" id="today" type="button">Cette semaine</button>
-        <button class="circ" id="nextM" type="button" aria-label="Mois suivant">→</button>
         <h2 id="monthLabel"></h2>
+        <button class="circ" id="nextM" type="button" aria-label="Mois suivant">→</button>
+        <button class="kw-btn kw-btn-secondary-brand" id="today" type="button">Cette semaine</button>
         <span class="mstats" id="mstats"></span>
         <button type="button" class="kw-btn kw-btn-secondary-brand" id="fBtn" aria-expanded="false" aria-controls="frow">Filtres <span class="fcount" id="fCount" hidden></span></button>
         <div class="frow" id="frow">
-      <div class="teamf" id="teamf">
-        <button type="button" class="tbtn" id="tBtn" aria-haspopup="true" aria-expanded="false">Équipes <span class="tcount" id="tCount" hidden></span><span aria-hidden="true">▾</span></button>
-        <div id="tPanel" class="tpanel" hidden role="group" aria-label="Filtrer par équipe"></div>
+          <div class="clubf" id="clubf">
+            <button type="button" class="tbtn" id="cBtn" aria-haspopup="true" aria-expanded="false">Clubs <span class="tcount" id="cCount"></span><span aria-hidden="true">▾</span></button>
+            <div id="cPanel" class="tpanel" hidden role="group" aria-label="Clubs affichés"></div>
+          </div>
+          <div class="teamf" id="teamf">
+            <button type="button" class="tbtn" id="tBtn" aria-haspopup="true" aria-expanded="false">Équipes <span class="tcount" id="tCount" hidden></span><span aria-hidden="true">▾</span></button>
+            <div id="tPanel" class="tpanel" hidden role="group" aria-label="Filtrer par équipe"></div>
+          </div>
+          <div class="teamf" id="sallef">
+            <button type="button" class="tbtn" id="sBtn" aria-haspopup="true" aria-expanded="false">Salles <span class="tcount" id="sCount" hidden></span><span aria-hidden="true">▾</span></button>
+            <div id="sPanel" class="tpanel spanel" hidden role="group" aria-label="Filtrer par salle"></div>
+          </div>
+          <button type="button" class="sf" id="resvBtn" aria-pressed="true" title="Dates réservées pour la Coupe de France M15, M18 et M21"></button>
         </div>
-        <div class="salles" id="sallesBar" role="group" aria-label="Filtrer par salle"></div>
-        <button type="button" class="sf" id="resvBtn" aria-pressed="true" title="Dates réservées pour la Coupe de France M15, M18 et M21"></button>
-        </div>
-
         <div class="seg" role="group" aria-label="Affichage">
           <button type="button" data-v="cal" aria-pressed="true">Calendrier</button>
           <button type="button" data-v="list" aria-pressed="false">Liste</button>
         </div>
-      </div>
-
+    </div>
+    <div class="tool-row2">
+      <div class="chips" id="chips" aria-label="Filtres actifs"></div>
+      <div class="fresh-row" id="freshRow"></div>
+      <nav id="months" class="months" aria-label="Mois de la saison"></nav>
+    </div>
+    </div>
     </div>
     <section id="app">
       <div class="cal">
@@ -735,7 +752,7 @@ function rebuild(resetMonth) {
   saveFilters();
   const main = clubMeta(PRIMARY);
   state.clubName = main ? main.name : (active[0] ? clubMeta(active[0].id).name : "");
-  document.title = `Calendrier ${state.clubName}`;
+  document.title = "Calendrier FFVB";
   if (!out.length) { state.month = state.month || new Date(); renderAll(); return; }
 
   // Mois affiché : le mois courant s'il est couvert, sinon le plus proche (ex. saison passée → dernier mois).
@@ -774,36 +791,51 @@ function summary(list) {
 }
 
 function renderSalles() {
-  const bar = $("#sallesBar"); bar.replaceChildren();
-  bar.append(el("span", "lbl", "Salle"));
+  const panel = $("#sPanel"); panel.replaceChildren();
   const counts = new Map();
   for (const m of state.matches) if (passTeam(m)) counts.set(m.salleK, (counts.get(m.salleK) || 0) + 1);
+  const head = el("div", "tp-head"); head.append(el("span", null, "Aucune case cochée = toutes les salles"));
+  const clear = el("button", "linkbtn", "Tout décocher"); clear.type = "button";
+  clear.onclick = () => { state.salles.clear(); filtersChanged(); };
+  head.append(clear); panel.append(head);
   for (const [k, label] of SALLES) {
-    const b = el("button", "sf", label); b.type = "button"; b.setAttribute("aria-pressed", String(state.salles.has(k)));
-    b.title = k === "autre" ? "Toutes les autres salles (y compris salle non renseignée)" : `Salle ${label}`;
-    b.append(el("small", null, String(counts.get(k) || 0)));
-    b.onclick = () => { state.salles.has(k) ? state.salles.delete(k) : state.salles.add(k); filtersChanged(); };
-    bar.append(b);
+    const lab = el("label", "cp-row"), cb = el("input"); cb.type = "checkbox"; cb.checked = state.salles.has(k);
+    cb.onchange = () => { cb.checked ? state.salles.add(k) : state.salles.delete(k); filtersChanged(); };
+    lab.title = k === "autre" ? "Toutes les autres salles (y compris salle non renseignée)" : `Salle ${label}`;
+    lab.append(cb, el("span", null, label), el("small", null, String(counts.get(k) || 0)));
+    panel.append(lab);
   }
+  const c = $("#sCount"); c.hidden = !state.salles.size; c.textContent = state.salles.size;
 }
-
-function renderAll() { renderHeader(); renderMonths(); renderTeams(); renderSalles(); renderMonth(); }
-
-const fmtD = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric" });
-const dayDiff = d => Math.round((toDate(ymd(new Date())) - toDate(ymd(d))) / 864e5);
-const ago = n => n <= 0 ? "aujourd'hui" : n === 1 ? "hier" : `il y a ${n} j`;
-const STALE_DAYS = 7;
-
+/* Filtres actifs : une pastille retirable par équipe, salle ou club masqué, avec « Tout effacer ». */
+function renderChips() {
+  const box = $("#chips"); box.replaceChildren();
+  const items = [];
+  const names = new Map(); for (const m of state.matches) if (!names.has(m.ownK)) names.set(m.ownK, m.ownDisp || m.teamLbl);
+  for (const k of state.teams) items.push([(names.get(k) || k) + (/Équipe 1$/.test(names.get(k) || "") ? " ★" : ""), () => { state.teams.delete(k); renderTeams(); filtersChanged(); }]);
+  for (const k of state.salles) items.push([`Salle ${(SALLES.find(x => x[0] === k) || [0, k])[1]}`, () => { state.salles.delete(k); filtersChanged(); }]);
+  const hidden = sourceList().filter(x => !x.enabled);
+  for (const src of hidden) items.push([`Sans ${sourceLabel(src)}`, () => { src.enabled = true; rebuild(false); }]);
+  box.hidden = !items.length;
+  if (!items.length) return;
+  box.append(el("span", "lbl", "Filtres actifs :"));
+  for (const [label, off] of items) {
+    const chip = el("span", "chip", label), x = el("button", null, "×"); x.type = "button"; x.setAttribute("aria-label", `Retirer le filtre ${label}`); x.onclick = off;
+    chip.append(x); box.append(chip);
+  }
+  const all = el("button", "linkbtn", "Tout effacer"); all.type = "button";
+  all.onclick = () => { state.teams.clear(); state.salles.clear(); sourceList().forEach(x => { x.enabled = true; }); renderTeams(); rebuild(false); };
+  box.append(all);
+}
 /* « 12 · 3 V · 2 D · 4 à venir » avec V en vert */
 function statParts(box, s, withTotal) {
   const add = (node) => { if (box.childNodes.length) box.append(document.createTextNode(" · ")); box.append(node); };
-  const b = (cls, t) => { const e = el("b", cls, t); return e; };
-  if (withTotal) add(b("", `${s.n} ${s.n > 1 ? "matchs" : "match"}`));
-  add(b("v", `${s.w} V`)); add(b("", `${s.l} D`));
+  if (withTotal) add(el("b", "", `${s.n} ${s.n > 1 ? "matchs" : "match"}`));
+  add(el("b", "v", `${s.w} V`)); add(el("b", "", `${s.l} D`));
   add(document.createTextNode(`${s.upcoming} à venir`));
 }
 
-/* Ligne de saison : saison du mois affiché (Harnes VB seul si affiché), mise à jour quand on change de mois ou de filtre. */
+/* Ligne de saison : saison du mois affiché, mise à jour quand on change de mois ou de filtre. */
 function renderSeasonLine() {
   const ym = monthKey(state.month), sn = seasonOf(ym + "-15");
   const mainOn = enabledSources().some(x => x.id === PRIMARY);
@@ -818,9 +850,8 @@ function renderSeasonLine() {
 
 function renderHeader() {
   const shown = visible();
-  $("#club").textContent = state.clubName;
-  $("#logo").textContent = state.clubName.split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase() || "·";
   renderSeasonLine();
+  renderChips();
 
   // Sources affichées : liste déroulante à choix multiple (un club, et une saison s'il y en a plusieurs, par ligne)
   const counts = new Map();
@@ -1176,7 +1207,7 @@ fBtn.addEventListener("click", () => setFilters(!barEl.classList.contains("fopen
 document.addEventListener("click", e => { if (barEl.classList.contains("fopen") && !barEl.contains(e.target)) setFilters(false); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && barEl.classList.contains("fopen")) setFilters(false); });
 function updateFilterBadge() {
-  const n = state.teams.size + state.salles.size, c = $("#fCount");
+  const n = state.teams.size + state.salles.size + sourceList().filter(x => !x.enabled).length, c = $("#fCount");
   c.hidden = !n; c.textContent = n;
 }
 
@@ -1193,6 +1224,7 @@ $("#resvBtn").addEventListener("click", () => {
 });
 
 /* Un filtre a changé : tout ce qui dépend des filtres est recalculé (compteurs compris), sans reconstruire le panneau d'équipes. */
+function renderAll() { renderHeader(); renderMonths(); renderTeams(); renderSalles(); renderMonth(); }
 function filtersChanged() { saveFilters(); renderHeader(); renderMonths(); renderSalles(); updateTeamCounts(); renderMonth(); }
 function teamsChanged() { updateTeamBtn(); filtersChanged(); }
 /* Liste « Clubs » : les lignes sont créées une fois par jeu de sources puis mises à jour sur place (la recherche et le focus survivent). */
@@ -1231,14 +1263,16 @@ function renderClubPanel(counts) {
   const c = $("#cCount"); c.textContent = srcs.length > 1 ? `${on}/${srcs.length}` : String(on); c.hidden = srcs.length < 2;
   cBtn.title = srcs.length > 1 ? "Choisir les clubs affichés" : "Club affiché";
 }
-function setClubPanel(open) { cPanel.hidden = !open; cBtn.setAttribute("aria-expanded", String(open)); }
-cBtn.addEventListener("click", () => setClubPanel(cPanel.hidden));
-document.addEventListener("click", e => { if (!cPanel.hidden && !$("#clubf").contains(e.target)) setClubPanel(false); });
-document.addEventListener("keydown", e => { if (e.key === "Escape" && !cPanel.hidden) { setClubPanel(false); cBtn.focus(); } });
-function setTeamPanel(open) { tPanel.hidden = !open; tBtn.setAttribute("aria-expanded", String(open)); }
-tBtn.addEventListener("click", () => setTeamPanel(tPanel.hidden));
-document.addEventListener("click", e => { if (!tPanel.hidden && !$("#teamf").contains(e.target)) setTeamPanel(false); });
-document.addEventListener("keydown", e => { if (e.key === "Escape" && !tPanel.hidden) { setTeamPanel(false); tBtn.focus(); } });
+const sBtn = $("#sBtn"), sPanel = $("#sPanel");
+function closePanels(except) {
+  for (const [btn, panel] of [[tBtn, tPanel], [cBtn, cPanel], [sBtn, sPanel]]) if (panel !== except) { panel.hidden = true; btn.setAttribute("aria-expanded", "false"); }
+}
+function togglePanel(btn, panel) { const open = panel.hidden; closePanels(open ? panel : null); panel.hidden = !open; btn.setAttribute("aria-expanded", String(open)); }
+tBtn.addEventListener("click", () => togglePanel(tBtn, tPanel));
+cBtn.addEventListener("click", () => togglePanel(cBtn, cPanel));
+sBtn.addEventListener("click", () => togglePanel(sBtn, sPanel));
+document.addEventListener("click", e => { if (!e.target.closest(".teamf, .clubf")) closePanels(null); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closePanels(null); });
 
 /* ---------- Entrées : fichier, glisser-déposer, URL, mémoire locale ---------- */
 function showMsg(t) { $("#msgText").textContent = t || ""; $("#msg").hidden = !t; }
