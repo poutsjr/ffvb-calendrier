@@ -63,6 +63,7 @@ body.dragging .page{outline:3px dashed var(--ring)}
 .season-line .sl-stats span{white-space:nowrap}
 .season-line b{color:#fff;font-family:Outfit,sans-serif;font-size:18px;font-weight:700}
 @media (min-width:980px){
+  .tool .mstats{display:none}
   .page .head{border-radius:0;margin:0 -24px;padding:8px 24px;gap:18px;box-shadow:none}
   .head .logo{width:30px;height:30px;font-size:13px;background:#fff;color:var(--brand-d);box-shadow:none}
   .head h1{font-size:17px;font-weight:600}
@@ -166,6 +167,15 @@ body.dragging .page{outline:3px dashed var(--ring)}
 /* Calendrier (desktop) */
 .cal{background:#fff;border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
 .dow,.grid{display:grid;grid-template-columns:repeat(5,minmax(0,.7fr)) repeat(2,minmax(0,1.5fr))}
+.cal[data-days="equal"] .dow,.cal[data-days="equal"] .grid{grid-template-columns:repeat(7,minmax(0,1fr))}
+.cal[data-days="we"] .dow,.cal[data-days="we"] .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cal[data-days="we"] .dow>:nth-child(-n+5),.cal[data-days="we"] .grid>:nth-child(7n+1),.cal[data-days="we"] .grid>:nth-child(7n+2),.cal[data-days="we"] .grid>:nth-child(7n+3),.cal[data-days="we"] .grid>:nth-child(7n+4),.cal[data-days="we"] .grid>:nth-child(7n+5){display:none}
+.dseg{display:inline-flex;border:1px solid var(--brand);border-radius:999px;overflow:hidden;flex:none}
+.dseg[hidden]{display:none}
+.dseg button{height:36px;width:42px;padding:0;border:0;background:#fff;color:var(--brand);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.dseg button:hover{background:var(--brand-l)}
+.dseg button[aria-pressed="true"]{background:var(--brand);color:#fff}
+.dseg svg{width:22px;height:16px;display:block}
 .dow{background:#f9fbfb;border-bottom:1px solid var(--line-xl)}
 .dow div{padding:10px 0;text-align:center;font-size:13px;font-weight:700;color:var(--muted)}
 .cell{min-height:132px;padding:6px;border-right:1px solid var(--line-l);border-bottom:1px solid var(--line-l);background:#fff;display:flex;flex-direction:column;gap:5px;min-width:0}
@@ -419,6 +429,11 @@ table.sets td.w{font-weight:700}
             <div id="sPanel" class="tpanel spanel" hidden role="group" aria-label="Filtrer par salle"></div>
           </div>
           <button type="button" class="sf" id="resvBtn" aria-pressed="true" title="Dates réservées pour la Coupe de France M15, M18 et M21"></button>
+        </div>
+<div class="dseg" id="dseg" role="group" aria-label="Largeur des jours">
+          <button type="button" data-days="auto" aria-pressed="true" title="Semaine plus étroite, week-end plus large" aria-label="Vue par défaut"><svg viewBox="0 0 22 16" fill="currentColor" aria-hidden="true"><rect x="1" y="2" width="1.5" height="12" rx=".5"/><rect x="3.5" y="2" width="1.5" height="12" rx=".5"/><rect x="6" y="2" width="1.5" height="12" rx=".5"/><rect x="8.5" y="2" width="1.5" height="12" rx=".5"/><rect x="11" y="2" width="1.5" height="12" rx=".5"/><rect x="13.5" y="2" width="3.5" height="12" rx=".5"/><rect x="18" y="2" width="3.5" height="12" rx=".5"/></svg></button>
+          <button type="button" data-days="equal" aria-pressed="false" title="Les 7 jours à largeur égale" aria-label="7 jours égaux"><svg viewBox="0 0 22 16" fill="currentColor" aria-hidden="true"><rect x="1" y="2" width="2" height="12" rx=".5"/><rect x="4" y="2" width="2" height="12" rx=".5"/><rect x="7" y="2" width="2" height="12" rx=".5"/><rect x="10" y="2" width="2" height="12" rx=".5"/><rect x="13" y="2" width="2" height="12" rx=".5"/><rect x="16" y="2" width="2" height="12" rx=".5"/><rect x="19" y="2" width="2" height="12" rx=".5"/></svg></button>
+          <button type="button" data-days="we" aria-pressed="false" title="Week-end uniquement" aria-label="Week-end uniquement"><svg viewBox="0 0 22 16" fill="currentColor" aria-hidden="true"><rect x="3" y="2" width="7" height="12" rx="1"/><rect x="12" y="2" width="7" height="12" rx="1"/></svg></button>
         </div>
         <div class="seg" role="group" aria-label="Affichage">
           <button type="button" data-v="cal" aria-pressed="true">Calendrier</button>
@@ -968,7 +983,7 @@ function renderMonth() {
   $("#prev").disabled = !rg || state.month <= rg[0]; $("#nextM").disabled = !rg || state.month >= rg[1];
   const ms = $("#mstats"); ms.replaceChildren(); statParts(ms, summary(inMonth), true);
   $("#none").hidden = inMonth.length > 0;
-  $("#app").classList.toggle("list", state.view === "list");
+  $("#app").classList.toggle("list", state.view === "list"); applyDays();
   document.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === state.view)));
   if (state.view === "list") { renderList(list); return; }
 
@@ -1059,6 +1074,14 @@ function renderList(list) {
     if (t) t.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 }
+
+function applyDays() {
+  const d = store.get("ffvb-days") || "auto";
+  const cal = document.querySelector(".cal"); if (cal) cal.dataset.days = d;
+  document.querySelectorAll("#dseg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.days === d)));
+  $("#dseg").hidden = state.view === "list";
+}
+document.querySelectorAll("#dseg button").forEach(b => b.addEventListener("click", () => { store.set("ffvb-days", b.dataset.days); applyDays(); scrollNext = true; renderMonth(); }));
 
 function setView(v) {
   state.view = v; store.set("ffvb-view", v); scrollNext = true; renderMonth();
