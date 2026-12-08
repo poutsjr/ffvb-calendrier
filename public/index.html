@@ -57,8 +57,17 @@ body.dragging .page{outline:3px dashed var(--ring)}
 .head .kw-btn:not(.kw-btn--sm){height:36px;padding:0 16px}
 .logo{width:40px;height:40px;border-radius:50%;background:var(--brand);color:#fff;font-family:Outfit,sans-serif;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;flex:none;box-shadow:inset 0 0 0 2px var(--ring)}
 .head h1{font-weight:700;font-size:19px;line-height:24px;white-space:nowrap}
-.season-line{font-size:14px;color:rgba(255,255,255,.88);flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:0 6px}
-.season-line b{color:#fff} .season-line b.v{color:#9ff0b6}
+.season-line{font-size:14px;color:rgba(255,255,255,.88);flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:0 18px}
+.season-line .sl-season{opacity:.85}
+.season-line .sl-stats{display:flex;flex-wrap:wrap;gap:0 18px;margin-left:auto}
+.season-line .sl-stats span{white-space:nowrap}
+.season-line b{color:#fff;font-family:Outfit,sans-serif;font-size:18px;font-weight:700}
+@media (min-width:980px){
+  .head{border-radius:0;margin:0 -24px;padding:8px 24px;gap:18px;box-shadow:none}
+  .head .logo{width:30px;height:30px;font-size:13px;background:#fff;color:var(--brand-d);box-shadow:none}
+  .head h1{font-size:17px;font-weight:600}
+  .tool{border-radius:0;margin:0 -24px;padding:10px 24px}
+}
 .head-actions{display:flex;gap:8px;flex-wrap:wrap}
 .head .kw-btn,.head .kw-btn-secondary-brand{background:transparent;color:#fff;border-color:rgba(255,255,255,.65)}
 .head .kw-btn:hover{background:rgba(255,255,255,.14)}
@@ -814,10 +823,11 @@ function renderSeasonLine() {
   const list = visible().filter(m => seasonOf(m.date) === sn && (!mainOn || m.club === PRIMARY));
   const s = summary(list);
   const line = $("#seasonLine"); line.replaceChildren();
-  line.append(el("span", null, `Saison ${sn} ·`));
-  const m1 = el("span"); m1.style.whiteSpace = "nowrap"; m1.append(el("b", null, s.n), document.createTextNode(` ${s.n > 1 ? "matchs" : "match"} ·`)); line.append(m1);
-  const m2 = el("span"); m2.style.whiteSpace = "nowrap"; m2.append(el("b", "v", `${s.w} V`), document.createTextNode(" · "), el("b", null, `${s.l} D`), document.createTextNode(" ·")); line.append(m2);
-  line.append(el("span", null, `${s.upcoming} à venir`));
+  line.append(el("span", "sl-season", `Saison ${sn}`));
+  const st = el("span", "sl-stats");
+  const it = (n, t, cls) => { const x = el("span"); x.append(el("b", cls || "", String(n)), document.createTextNode(" " + t)); st.append(x); };
+  it(s.n, s.n > 1 ? "matchs" : "match"); it(s.w, "V", "v"); it(s.l, "D"); it(s.upcoming, "à venir");
+  line.append(st);
 }
 
 function renderHeader() {
