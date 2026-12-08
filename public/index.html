@@ -66,12 +66,6 @@ body.dragging .page{outline:3px dashed var(--ring)}
 .tool{background:#fff;border-radius:12px;box-shadow:var(--shadow);padding:10px 16px;display:flex;flex-direction:column;gap:8px}
 .tool .bar{margin-bottom:0}
 .tool-row2{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;min-width:0}
-.chips{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.chips[hidden]{display:none}
-.chips .lbl{font-size:13px;color:var(--muted)}
-.chip{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 4px 0 12px;border-radius:999px;background:var(--brand-l);color:var(--brand-d);font-weight:600;font-size:14px}
-.chip button{border:0;background:transparent;color:inherit;width:24px;height:24px;border-radius:50%;cursor:pointer;font-size:16px;line-height:1}
-.chip button:hover{background:rgba(6,127,122,.18)}
 .tool .months{flex:1;min-width:0;justify-content:flex-end;padding:1px 0 2px}
 .tool .mo{background:var(--line-l);box-shadow:none}
 .tool .mo.now{box-shadow:inset 0 -3px 0 var(--ring)}
@@ -422,8 +416,6 @@ table.sets td.w{font-weight:700}
         </div>
     </div>
     <div class="tool-row2">
-      <div class="chips" id="chips" aria-label="Filtres actifs"></div>
-      <div class="fresh-row" id="freshRow"></div>
       <nav id="months" class="months" aria-label="Mois de la saison"></nav>
     </div>
     </div>
@@ -807,26 +799,6 @@ function renderSalles() {
   }
   const c = $("#sCount"); c.hidden = !state.salles.size; c.textContent = state.salles.size;
 }
-/* Filtres actifs : une pastille retirable par équipe, salle ou club masqué, avec « Tout effacer ». */
-function renderChips() {
-  const box = $("#chips"); box.replaceChildren();
-  const items = [];
-  const names = new Map(); for (const m of state.matches) if (!names.has(m.ownK)) names.set(m.ownK, m.ownDisp || m.teamLbl);
-  for (const k of state.teams) items.push([(names.get(k) || k) + (/Équipe 1$/.test(names.get(k) || "") ? " ★" : ""), () => { state.teams.delete(k); renderTeams(); filtersChanged(); }]);
-  for (const k of state.salles) items.push([`Salle ${(SALLES.find(x => x[0] === k) || [0, k])[1]}`, () => { state.salles.delete(k); filtersChanged(); }]);
-  const hidden = sourceList().filter(x => !x.enabled);
-  for (const src of hidden) items.push([`Sans ${sourceLabel(src)}`, () => { src.enabled = true; rebuild(false); }]);
-  box.hidden = !items.length;
-  if (!items.length) return;
-  box.append(el("span", "lbl", "Filtres actifs :"));
-  for (const [label, off] of items) {
-    const chip = el("span", "chip", label), x = el("button", null, "×"); x.type = "button"; x.setAttribute("aria-label", `Retirer le filtre ${label}`); x.onclick = off;
-    chip.append(x); box.append(chip);
-  }
-  const all = el("button", "linkbtn", "Tout effacer"); all.type = "button";
-  all.onclick = () => { state.teams.clear(); state.salles.clear(); sourceList().forEach(x => { x.enabled = true; }); renderTeams(); rebuild(false); };
-  box.append(all);
-}
 /* « 12 · 3 V · 2 D · 4 à venir » avec V en vert */
 function statParts(box, s, withTotal) {
   const add = (node) => { if (box.childNodes.length) box.append(document.createTextNode(" · ")); box.append(node); };
@@ -851,17 +823,12 @@ function renderSeasonLine() {
 function renderHeader() {
   const shown = visible();
   renderSeasonLine();
-  renderChips();
 
   // Sources affichées : liste déroulante à choix multiple (un club, et une saison s'il y en a plusieurs, par ligne)
   const counts = new Map();
   for (const m of shown) counts.set(m.src, (counts.get(m.src) || 0) + 1);
   renderClubPanel(counts);
 
-  // Les dates de synchronisation et de dernier résultat ne sont plus affichées (place) ; seul le nombre de matchs sans résultat reste.
-  const row = $("#freshRow"); row.replaceChildren();
-  const miss = state.matches.filter(m => m.pending).length;
-  if (miss) row.append(el("span", "pill missing", `${plural(miss, "match passé sans résultat", "matchs passés sans résultat")}`));
 }
 
 function renderMonths() {
