@@ -64,7 +64,8 @@ export function handle(fn) {
     catch (err) {
       const status = err && err.status || 500;
       if (status >= 500) console.error("[erreur]", err);
-      if (!res.headersSent) json(res, status, { error: status >= 500 ? "erreur interne" : err.message });
+      // Erreurs inattendues (500) : message générique. Les erreurs voulues (400, 401, 403, 503 « non configuré »…) restent explicites.
+      if (!res.headersSent) json(res, status, { error: status === 500 ? "erreur interne" : err.message });
     }
   };
 }
