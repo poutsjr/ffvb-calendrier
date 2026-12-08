@@ -666,6 +666,31 @@ function applyServerData(d) {
     state.sources.set(key, { key, id: g.id, season: g.season, records: g.records, files: [], enabled: true,
       loadedAt: meta && meta.fetchedAt ? Date.parse(meta.fetchedAt) : null });
   }
+  restoreFilters();
+}
+
+/* Filtres mémorisés dans le navigateur (clubs masqués, équipes, salles) : retrouvés à la visite suivante.
+   Les identifiants périmés (club retiré, équipe disparue) sont ignorés ; au moins un club reste affiché. */
+const FILTER_KEY = "ffvb-filters";
+function restoreFilters() {
+  let f = null;
+  try { f = JSON.parse(localStorage.getItem(FILTER_KEY) || "null"); } catch { f = null; }
+  if (!f || typeof f !== "object") return;
+  const strs = v => Array.isArray(v) ? v.filter(x => typeof x === "string").slice(0, 500) : [];
+  const off = new Set(strs(f.off)), all = [...state.sources.values()];
+  if (all.some(x => !off.has(x.key))) all.forEach(x => { x.enabled = !off.has(x.key); });
+  const okSalles = new Set(SALLES.map(x => x[0]));
+  state.teams = new Set(strs(f.teams));
+  state.salles = new Set(strs(f.salles).filter(k => okSalles.has(k)));
+}
+function saveFilters() {
+  if (!state.sources.size) return;
+  try {
+    localStorage.setItem(FILTER_KEY, JSON.stringify({
+      off: [...state.sources.values()].filter(x => !x.enabled).map(x => x.key),
+      teams: [...state.teams], salles: [...state.salles]
+    }));
+  } catch { /* stockage indisponible : les filtres ne sont simplement pas mémorisés */ }
 }
 
 /* Reconstruit la liste des matchs à partir des sources affichées ; un même match vu par deux sources n'apparaît qu'une fois. */
@@ -707,6 +732,7 @@ function rebuild(resetMonth) {
     keys.add(m.ownK); keys.add(m.oppK);
   }
   for (const k of [...state.teams]) if (!keys.has(k)) state.teams.delete(k);   // filtre devenu sans objet
+  saveFilters();
   const main = clubMeta(PRIMARY);
   state.clubName = main ? main.name : (active[0] ? clubMeta(active[0].id).name : "");
   document.title = `Calendrier ${state.clubName}`;
@@ -1167,7 +1193,7 @@ $("#resvBtn").addEventListener("click", () => {
 });
 
 /* Un filtre a changé : tout ce qui dépend des filtres est recalculé (compteurs compris), sans reconstruire le panneau d'équipes. */
-function filtersChanged() { renderHeader(); renderMonths(); renderSalles(); updateTeamCounts(); renderMonth(); }
+function filtersChanged() { saveFilters(); renderHeader(); renderMonths(); renderSalles(); updateTeamCounts(); renderMonth(); }
 function teamsChanged() { updateTeamBtn(); filtersChanged(); }
 /* Liste « Clubs » : les lignes sont créées une fois par jeu de sources puis mises à jour sur place (la recherche et le focus survivent). */
 const cBtn = $("#cBtn"), cPanel = $("#cPanel");
